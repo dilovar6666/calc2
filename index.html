@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Document</title>
+   <link rel="stylesheet" href="./src/output.css">
+</head>
+
+<style>
+   body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: black;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+   }
+
+   #calculator {
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px;
+   }
+
+   @media (orientation: landscape) {
+      #calculator {
+         width: 650px;
+      }
+
+      .scientific-only {
+         display: flex !important;
+      }
+   }
+
+   #display {
+      color: white;
+      font-size: 80px;
+      font-weight: 300;
+      height: 120px;
+      text-align: right;
+      padding: 0 20px;
+      margin-bottom: 5px;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: font-size 0.1s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+   }
+
+   .buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+   }
+
+   @media (orientation: landscape) {
+      .buttons-grid {
+         grid-template-columns: repeat(10, 1fr);
+      }
+   }
+
+   button {
+      border: none;
+      border-radius: 50%;
+      height: 70px;
+      width: 70px;
+      font-size: 30px;
+      font-weight: 400;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: filter 0.1s, background-color 0.2s ease, color 0.2s ease, top 0.1s, box-shadow 0.1s;
+      position: relative;
+      top: 0;
+      box-shadow: 0 4px #1a1a1a;
+      /* Тень для 3D эффекта */
+   }
+
+   button:active {
+      filter: brightness(1.3);
+      top: 4px;
+      /* Смещение вниз при нажатии */
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+      /* Исчезновение тени */
+   }
+
+   /* Цвета кнопок Apple */
+   .btn-number {
+      background-color: #333333;
+      color: white;
+   }
+
+   .btn-operator {
+      background-color: #ff9f0a;
+      color: white;
+      font-size: 35px;
+      box-shadow: 0 4px #b36b00;
+   }
+
+   .btn-operator:active {
+      box-shadow: 0 0 20px rgba(255, 159, 10, 0.7);
+   }
+
+   .btn-function {
+      background-color: #a5a5a5;
+      color: black;
+      box-shadow: 0 4px #737373;
+   }
+
+   .btn-function:active {
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+   }
+
+   .btn-scientific {
+      background-color: #212121;
+      color: white;
+      font-size: 18px;
+      display: none;
+      /* Скрыты в портретном режиме */
+      box-shadow: 0 4px #000;
+   }
+
+   .btn-scientific:active {
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+   }
+
+
+   /* Специальная кнопка 0 */
+   .btn-zero {
+      grid-column: span 2;
+      width: 152px;
+      border-radius: 40px;
+      justify-content: flex-start;
+      padding-left: 28px;
+   }
+
+   .btn-zero-landscape {
+      padding-left: 28px;
+   }
+
+   button.active-operator {
+      background-color: white;
+      color: #ff9f0a;
+   }
+
+   /* Анимация тряски */
+   @keyframes shake {
+      0% {
+         transform: translate(1px, 1px) rotate(0deg);
+      }
+
+      10% {
+         transform: translate(-1px, -2px) rotate(-1deg);
+      }
+
+      20% {
+         transform: translate(-3px, 0px) rotate(1deg);
+      }
+
+      30% {
+         transform: translate(3px, 2px) rotate(0deg);
+      }
+
+      40% {
+         transform: translate(1px, -1px) rotate(1deg);
+      }
+
+      50% {
+         transform: translate(-1px, 2px) rotate(-1deg);
+      }
+
+      60% {
+         transform: translate(-3px, 1px) rotate(0deg);
+      }
+
+      70% {
+         transform: translate(3px, 1px) rotate(-1deg);
+      }
+
+      80% {
+         transform: translate(-1px, -1px) rotate(1deg);
+      }
+
+      90% {
+         transform: translate(1px, 2px) rotate(0deg);
+      }
+
+      100% {
+         transform: translate(1px, -2px) rotate(-1deg);
+      }
+   }
+
+   .shake-effect {
+      animation: shake 0.1s infinite;
+   }
+
+   #meme-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      flex-direction: column;
+   }
+
+   #meme-overlay img {
+      max-width: 90%;
+      max-height: 70%;
+      border: 5px solid white;
+      border-radius: 20px;
+   }
+
+   .popup-text {
+      position: absolute;
+      pointer-events: none;
+      font-size: 40px;
+      font-weight: 500;
+      color: white;
+      z-index: 1000;
+      animation: ios-pop 0.4s ease-out forwards;
+   }
+
+   @keyframes ios-pop {
+      0% {
+         transform: translate(-50%, 0) scale(1);
+         opacity: 0.8;
+      }
+
+      100% {
+         transform: translate(-50%, -70px) scale(1.5);
+         opacity: 0;
+      }
+   }
+
+   @keyframes fire-glow {
+      0% {
+         background-color: initial;
+      }
+
+      20% {
+         background-color: #ff4500;
+         box-shadow: 0 0 30px #ff4500, 0 0 60px #ff0000;
+         color: transparent;
+      }
+
+      100% {
+         background-color: #000;
+         box-shadow: 0 0 10px #333;
+         color: transparent;
+      }
+   }
+
+   .burning {
+      animation: fire-glow 2.5s forwards !important;
+   }
+
+   .button-trail {
+      position: fixed;
+      pointer-events: none;
+      z-index: 500;
+      opacity: 0.6;
+      animation: trail-fade 0.5s ease-out forwards;
+      filter: brightness(1.5) drop-shadow(0 0 5px #ff4500);
+   }
+
+   @keyframes trail-fade {
+      0% {
+         opacity: 0.6;
+         transform: scale(1);
+      }
+
+      100% {
+         opacity: 0;
+         transform: scale(0.5);
+      }
+   }
+
+   .fire-particle {
+      position: fixed;
+      background: radial-gradient(circle, #fff, #ffca3a, #ff5f1f, #ff2400);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1500;
+      filter: blur(2px);
+      animation: fire-fade 1.5s ease-out forwards;
+   }
+
+   @keyframes fire-fade {
+      0% {
+         transform: scale(1) translateY(0);
+         opacity: 1;
+      }
+
+      100% {
+         transform: scale(4) translateY(-150px);
+         opacity: 0;
+      }
+   }
+
+   .spark-particle {
+      position: fixed;
+      background: #ffca3a;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1600;
+      box-shadow: 0 0 5px #ffca3a;
+      animation: spark-fly 0.6s ease-out forwards;
+   }
+
+   @keyframes spark-fly {
+      0% {
+         transform: translate(0, 0) scale(1);
+         opacity: 1;
+      }
+
+      100% {
+         transform: translate(var(--dx), var(--dy)) scale(0);
+         opacity: 0;
+      }
+   }
+
+   #cracked-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1800;
+      display: none;
+   }
+
+   .crack-line {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 2px rgba(255, 255, 255, 0.8);
+      height: 1px;
+      transform-origin: left center;
+      transition: width 0.5s ease-out, transform 0.5s ease-out;
+      /* Добавляем переход */
+   }
+
+   .glass-shard {
+      position: fixed;
+      background: rgba(200, 230, 255, 0.5); /* Полупрозрачное стекло */
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+      pointer-events: none;
+      z-index: 1700; /* Между трещинами и искрами */
+      animation: shatter-fly 1s ease-out forwards;
+   }
+
+   @keyframes shatter-fly {
+      0% {
+         transform: translate(0, 0) rotate(0deg) scale(1);
+         opacity: 1;
+      }
+      100% {
+         transform: translate(var(--shard-dx), var(--shard-dy)) rotate(var(--shard-rotate)) scale(0.2);
+         opacity: 0;
+      }
+   }
+</style>
+
+<body>
+   <div id="cracked-screen"></div>
+
+   <div id="meme-overlay">
+      <img src="https://media.tenor.com/tX-hI_nF0n8AAAAd/67-meme.gif" alt="67 boy">
+      <h1 style="color: white; font-size: 80px; margin-top: 20px; font-weight: 900;">67!!!</h1>
+   </div>
+   <audio id="meme-audio" src="https://www.myinstants.com/media/sounds/67_N9z7UuC.mp3" preload="auto"></audio>
+
+   <div id="calculator">
+      <div id="display">0</div>
+      <div class="buttons-grid">
+         <!-- Scientific Buttons (Row 1) -->
+         <button class="btn-scientific scientific-only" data-val="(">(</button>
+         <button class="btn-scientific scientific-only" data-val=")">)</button>
+         <button class="btn-scientific scientific-only" data-val="mc">mc</button>
+         <button class="btn-scientific scientific-only" data-val="m+">m+</button>
+         <button class="btn-scientific scientific-only" data-val="m-">m-</button>
+         <button class="btn-scientific scientific-only" data-val="mr">mr</button>
+         <button class="btn-function" data-val="clear">AC</button>
+         <button class="btn-function" data-val="pm">±</button>
+         <button class="btn-function" data-val="percent">%</button>
+         <button class="btn-operator" data-val="/">÷</button>
+
+         <!-- Row 2 -->
+         <button class="btn-scientific scientific-only" data-val="2nd">2nd</button>
+         <button class="btn-scientific scientific-only" data-val="pow2">x²</button>
+         <button class="btn-scientific scientific-only" data-val="pow3">x³</button>
+         <button class="btn-scientific scientific-only" data-val="powy">xʸ</button>
+         <button class="btn-scientific scientific-only" data-val="ex">eˣ</button>
+         <button class="btn-scientific scientific-only" data-val="10x">10ˣ</button>
+         <button class="btn-number" data-val="7">7</button>
+         <button class="btn-number" data-val="8">8</button>
+         <button class="btn-number" data-val="9">9</button>
+         <button class="btn-operator" data-val="*">×</button>
+
+         <!-- Row 3 -->
+         <button class="btn-scientific scientific-only" data-val="inv">1/x</button>
+         <button class="btn-scientific scientific-only" data-val="sqrt">²√x</button>
+         <button class="btn-scientific scientific-only" data-val="cbrt">³√x</button>
+         <button class="btn-scientific scientific-only" data-val="rooty">ʸ√x</button>
+         <button class="btn-scientific scientific-only" data-val="ln">ln</button>
+         <button class="btn-scientific scientific-only" data-val="log10">log₁₀</button>
+         <button class="btn-number" data-val="4">4</button>
+         <button class="btn-number" data-val="5">5</button>
+         <button class="btn-number" data-val="6">6</button>
+         <button class="btn-operator" data-val="-">−</button>
+
+         <!-- Row 4 -->
+         <button class="btn-scientific scientific-only" data-val="fact">x!</button>
+         <button class="btn-scientific scientific-only" data-val="sin">sin</button>
+         <button class="btn-scientific scientific-only" data-val="cos">cos</button>
+         <button class="btn-scientific scientific-only" data-val="tan">tan</button>
+         <button class="btn-scientific scientific-only" data-val="e">e</button>
+         <button class="btn-scientific scientific-only" data-val="ee">EE</button>
+         <button class="btn-number" data-val="1">1</button>
+         <button class="btn-number" data-val="2">2</button>
+         <button class="btn-number" data-val="3">3</button>
+         <button class="btn-operator" data-val="+">+</button>
+
+         <!-- Row 5 -->
+         <button class="btn-scientific scientific-only" data-val="rad">Rad</button>
+         <button class="btn-scientific scientific-only" data-val="sinh">sinh</button>
+         <button class="btn-scientific scientific-only" data-val="cosh">cosh</button>
+         <button class="btn-scientific scientific-only" data-val="tanh">tanh</button>
+         <button class="btn-scientific scientific-only" data-val="pi">π</button>
+         <button class="btn-scientific scientific-only" data-val="rand">Rand</button>
+         <button class="btn-number btn-zero" data-val="0">0</button>
+         <button class="btn-number" data-val=".">,</button>
+         <button class="btn-operator" data-val="=">=</button>
+      </div>
+   </div>
+
+   <script>
+      const display = document.getElementById('display');
+      const buttons = document.querySelectorAll('button');
+
+      // Инициализация аудиоконтекста для звука щелчка
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      let currentInput = '0';
+      let previousInput = '';
+      let operator = null;
+      let shouldResetScreen = false;
+      let memory = 0;
+      let isDeg = false;
+      let isSecond = false;
+
+      function playClickSound() {
+         if (audioCtx.state === 'suspended') audioCtx.resume();
+         const osc = audioCtx.createOscillator();
+         const gain = audioCtx.createGain();
+         osc.type = 'sine';
+         osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+         osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.05);
+         gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+         osc.connect(gain);
+         gain.connect(audioCtx.destination);
+         osc.start();
+         osc.stop(audioCtx.currentTime + 0.05);
+      }
+
+      function playImpactSound() {
+         if (audioCtx.state === 'suspended') audioCtx.resume();
+         const osc = audioCtx.createOscillator();
+         const gain = audioCtx.createGain();
+         osc.type = 'triangle'; // Мягкий звук для удара
+         osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+         osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.1);
+         gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+         gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.1);
+         osc.connect(gain);
+         gain.connect(audioCtx.destination);
+         osc.start();
+         osc.stop(audioCtx.currentTime + 0.1);
+      }
+
+      function createSparks(x, y) {
+         for (let i = 0; i < 8; i++) {
+            const spark = document.createElement('div');
+            spark.className = 'spark-particle';
+            spark.style.left = x + 'px';
+            spark.style.top = y + 'px';
+            const dx = (Math.random() - 0.5) * 150;
+            const dy = (Math.random() - 0.5) * 150;
+            spark.style.setProperty('--dx', `${dx}px`);
+            spark.style.setProperty('--dy', `${dy}px`);
+            document.body.appendChild(spark);
+            setTimeout(() => spark.remove(), 600);
+         }
+      }
+
+      function createGlassShards() {
+         const calcRect = document.getElementById('calculator').getBoundingClientRect();
+         const centerX = calcRect.left + calcRect.width / 2;
+         const centerY = calcRect.top + calcRect.height / 2;
+
+         for (let i = 0; i < 30; i++) { // Генерируем 30 осколков
+            const shard = document.createElement('div');
+            shard.className = 'glass-shard';
+            const size = Math.random() * 20 + 10; // Размер осколка от 10 до 30px
+            shard.style.width = size + 'px';
+            shard.style.height = size + 'px';
+            shard.style.left = centerX + 'px';
+            shard.style.top = centerY + 'px';
+            const dx = (Math.random() - 0.5) * 1000; // Разлет до 500px в каждую сторону
+            const dy = (Math.random() - 0.5) * 1000;
+            const rotate = (Math.random() - 0.5) * 1440; // Вращение до 4 оборотов
+            shard.style.setProperty('--shard-dx', `${dx}px`);
+            shard.style.setProperty('--shard-dy', `${dy}px`);
+            shard.style.setProperty('--shard-rotate', `${rotate}deg`);
+            document.body.appendChild(shard);
+            setTimeout(() => shard.remove(), 1000); // Удаляем после анимации
+         }
+      }
+
+      function triggerMeme() {
+         const overlay = document.getElementById('meme-overlay');
+         const audio = document.getElementById('meme-audio');
+         const parts = [display, ...buttons];
+
+         document.body.classList.add('shake-effect');
+         overlay.style.display = 'flex';
+         createGlassShards(); // Создаем осколки
+
+         // Разлетание на куски
+         const calcRect = document.getElementById('calculator').getBoundingClientRect();
+         for (let i = 0; i < 40; i++) {
+            const fire = document.createElement('div');
+            fire.className = 'fire-particle';
+            const size = Math.random() * 20 + 10;
+            fire.style.width = size + 'px';
+            fire.style.height = size + 'px';
+            fire.style.left = (calcRect.left + Math.random() * calcRect.width) + 'px';
+            fire.style.top = (calcRect.top + Math.random() * calcRect.height) + 'px';
+            // Небольшая задержка анимации для естественности
+            fire.style.animationDelay = (Math.random() * 0.3) + 's';
+            document.body.appendChild(fire);
+            setTimeout(() => fire.remove(), 1500);
+         }
+
+         parts.forEach(part => {
+            part.classList.add('burning');
+            const randomX = (Math.random() - 0.5) * window.innerWidth;
+            const randomY = (Math.random() - 0.5) * window.innerHeight;
+            const randomRotate = (Math.random() - 0.5) * 1000;
+            part.style.transition = 'transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+            part.style.transform = `translate(${randomX}px, ${randomY}px) rotate(${randomRotate}deg)`;
+         });
+
+         // Создание следа (trail) во время полета
+         const startTime = Date.now();
+         const trailInterval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            if (elapsed > 600) { // Длительность полета кнопок
+               clearInterval(trailInterval);
+               return;
+            }
+
+            parts.forEach(part => {
+               const rect = part.getBoundingClientRect();
+               const trail = document.createElement('div');
+               trail.className = 'button-trail';
+               const style = window.getComputedStyle(part);
+
+               trail.style.left = rect.left + 'px';
+               trail.style.top = rect.top + 'px';
+               trail.style.width = rect.width + 'px';
+               trail.style.height = rect.height + 'px';
+               trail.style.backgroundColor = style.backgroundColor;
+               trail.style.borderRadius = style.borderRadius;
+
+               document.body.appendChild(trail);
+               setTimeout(() => trail.remove(), 500);
+            });
+         }, 40); // Интервал создания "отпечатков"
+
+         audio.currentTime = 0;
+         audio.play().catch(e => console.log("Audio play blocked by browser:", e));
+
+         setTimeout(() => {
+            overlay.style.display = 'none';
+            document.getElementById('cracked-screen').style.display = 'none';
+            document.body.classList.remove('shake-effect');
+            // Возвращаем всё на место с разной скоростью
+            parts.forEach(part => {
+               part.classList.remove('burning');
+               const duration = 0.5 + Math.random() * 1.5; // Случайная скорость от 0.5 до 2 секунд
+               part.style.transition = `transform ${duration}s cubic-bezier(0.175, 0.885, 0.32, 1.275)`;
+               part.style.transform = '';
+
+               // Издаем звук, когда анимация возвращения завершена
+               setTimeout(() => {
+                  playImpactSound();
+                  const rect = part.getBoundingClientRect();
+                  createSparks(rect.left + rect.width / 2, rect.top + rect.height / 2);
+               }, duration * 1000);
+            });
+         }, 3000);
+      }
+
+      function showPopup(button) {
+         const rect = button.getBoundingClientRect();
+         const popup = document.createElement('div');
+         popup.className = 'popup-text';
+         popup.innerText = button.innerText;
+         popup.style.left = (rect.left + rect.width / 2) + 'px';
+         popup.style.top = (rect.top - 10) + 'px';
+         document.body.appendChild(popup);
+         setTimeout(() => popup.remove(), 400);
+      }
+
+      function adjustFontSize() {
+         const length = display.innerText.length;
+         if (length > 6) display.style.fontSize = '50px';
+         else if (length > 9) display.style.fontSize = '35px';
+         else display.style.fontSize = '80px';
+      }
+
+      function formatNumber(num) {
+         if (num === 'Error') return num;
+         if (/[()+\-*/×÷−e]/.test(num)) return num; // Не форматируем выражения со скобками и экспонентой
+         const parts = num.toString().split('.');
+         parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+         return parts.join('.');
+      }
+
+      function updateDisplay() {
+         display.innerText = formatNumber(currentInput);
+         adjustFontSize();
+
+         // Меняем AC на C
+         const acBtn = document.querySelector('[data-val="clear"]');
+         acBtn.innerText = currentInput === '0' && !previousInput ? 'AC' : 'C';
+      }
+
+      function calculate() {
+         let result = 0;
+         const prev = parseFloat(previousInput);
+         const current = parseFloat(currentInput);
+
+         if (isNaN(prev) || isNaN(current)) return;
+
+         switch (operator) {
+            case '+': result = prev + current; break;
+            case '-': result = prev - current; break;
+            case '*': result = prev * current; break;
+            case '/': result = current === 0 ? 'Error' : prev / current; break;
+            case 'powy': result = Math.pow(prev, current); break;
+            case 'rooty': result = Math.pow(prev, 1 / current); break;
+            default: return;
+         }
+
+         currentInput = Number.isFinite(result) ? result.toString() : 'Error';
+         operator = null;
+         previousInput = '';
+      }
+
+      const toRad = (val) => isDeg ? val * (Math.PI / 180) : val;
+
+      function handleInput(val) {
+         if (val === 'clear') {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            shouldResetScreen = false;
+         }
+         else if (val === 'mc') memory = 0;
+         else if (val === 'mr') {
+            currentInput = memory.toString();
+            shouldResetScreen = true;
+         }
+         else if (val === 'm+') {
+            memory += parseFloat(currentInput) || 0;
+            shouldResetScreen = true;
+         }
+         else if (val === 'm-') {
+            memory -= parseFloat(currentInput) || 0;
+            shouldResetScreen = true;
+         }
+         else if (val === '2nd') {
+            isSecond = !isSecond;
+            document.querySelector('[data-val="2nd"]').style.backgroundColor = isSecond ? '#ff9f0a' : '#212121';
+         }
+         else if (val === 'rad') {
+            isDeg = !isDeg;
+            document.querySelector('[data-val="rad"]').innerText = isDeg ? 'Deg' : 'Rad';
+         }
+         else if (val === 'pm') {
+            currentInput = (parseFloat(currentInput) * -1).toString();
+         }
+         else if (val === 'percent') {
+            currentInput = (parseFloat(currentInput) / 100).toString();
+         }
+         else if (val === '(' || val === ')') {
+            if (currentInput === '0') currentInput = val;
+            else currentInput += val;
+         }
+         else if (['+', '-', '*', '/', 'powy', 'rooty'].includes(val)) {
+            if (currentInput.includes('(')) {
+               currentInput += val;
+            } else {
+               if (operator) calculate();
+               operator = val;
+               previousInput = currentInput;
+               shouldResetScreen = true;
+            }
+         }
+         // Научные функции (мгновенные)
+         else if (val === 'sin') currentInput = Math.sin(toRad(parseFloat(currentInput))).toString();
+         else if (val === 'cos') currentInput = Math.cos(toRad(parseFloat(currentInput))).toString();
+         else if (val === 'tan') currentInput = Math.tan(toRad(parseFloat(currentInput))).toString();
+         else if (val === 'sinh') currentInput = Math.sinh(parseFloat(currentInput)).toString();
+         else if (val === 'cosh') currentInput = Math.cosh(parseFloat(currentInput)).toString();
+         else if (val === 'tanh') currentInput = Math.tanh(parseFloat(currentInput)).toString();
+         else if (val === 'pow2') currentInput = Math.pow(parseFloat(currentInput), 2).toString();
+         else if (val === 'pow3') currentInput = Math.pow(parseFloat(currentInput), 3).toString();
+         else if (val === 'ex') currentInput = Math.exp(parseFloat(currentInput)).toString();
+         else if (val === 'ee') currentInput += 'e';
+         else if (val === '10x') currentInput = Math.pow(10, parseFloat(currentInput)).toString();
+         else if (val === 'sqrt') currentInput = Math.sqrt(parseFloat(currentInput)).toString();
+         else if (val === 'cbrt') currentInput = Math.cbrt(parseFloat(currentInput)).toString();
+         else if (val === 'ln') currentInput = Math.log(parseFloat(currentInput)).toString();
+         else if (val === 'log10') currentInput = Math.log10(parseFloat(currentInput)).toString();
+         else if (val === 'inv') currentInput = (1 / parseFloat(currentInput)).toString();
+         else if (val === 'pi') currentInput = Math.PI.toString();
+         else if (val === 'e') currentInput = Math.E.toString();
+         else if (val === 'rand') currentInput = Math.random().toString();
+         else if (val === 'fact') {
+            const n = parseFloat(currentInput);
+            let f = 1;
+            for (let i = 1; i <= n; i++) f *= i;
+            currentInput = f.toString();
+         }
+         // Базовые кнопки
+         else if (val === '=') {
+            if (/[()e]/.test(currentInput) || currentInput.includes('(')) {
+               try {
+                  // Заменяем визуальные операторы на математические для вычисления
+                  let expr = currentInput.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/e/g, '*10**');
+                  let res = eval(expr);
+                  currentInput = Number.isFinite(res) ? res.toString() : 'Error';
+               } catch (e) {
+                  currentInput = 'Error';
+               }
+               operator = null;
+               previousInput = '';
+               shouldResetScreen = true;
+            } else {
+               calculate();
+               shouldResetScreen = true;
+            }
+
+            if (parseFloat(currentInput) === 67) triggerMeme();
+         }
+         else if (val === '.') {
+            if (!currentInput.includes('.')) currentInput += '.';
+         }
+         else { // Цифры
+            if (currentInput === '0' || shouldResetScreen) {
+               currentInput = (val === '0' && shouldResetScreen) ? '0' : val;
+               shouldResetScreen = false;
+            } else {
+               if (currentInput.length < 25) currentInput += val;
+            }
+         }
+
+         // Подсветка оператора
+         document.querySelectorAll('.btn-operator').forEach(btn => {
+            btn.classList.toggle('active-operator', btn.dataset.val === operator && shouldResetScreen);
+         });
+
+         updateDisplay();
+      }
+
+      buttons.forEach(button => {
+         const val = button.getAttribute('data-val');
+         if (val) button.addEventListener('click', () => {
+            playClickSound();
+            showPopup(button);
+            handleInput(val);
+         });
+      });
+   </script>
+</body>
+
+</html>
