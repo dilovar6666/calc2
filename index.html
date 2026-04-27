@@ -358,11 +358,13 @@
 
    .glass-shard {
       position: fixed;
-      background: rgba(200, 230, 255, 0.5); /* Полупрозрачное стекло */
+      background: rgba(200, 230, 255, 0.5);
+      /* Полупрозрачное стекло */
       border: 1px solid rgba(255, 255, 255, 0.7);
       box-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
       pointer-events: none;
-      z-index: 1700; /* Между трещинами и искрами */
+      z-index: 1700;
+      /* Между трещинами и искрами */
       animation: shatter-fly 1s ease-out forwards;
    }
 
@@ -371,6 +373,7 @@
          transform: translate(0, 0) rotate(0deg) scale(1);
          opacity: 1;
       }
+
       100% {
          transform: translate(var(--shard-dx), var(--shard-dy)) rotate(var(--shard-rotate)) scale(0.2);
          opacity: 0;
@@ -385,7 +388,7 @@
       <img src="https://media.tenor.com/tX-hI_nF0n8AAAAd/67-meme.gif" alt="67 boy">
       <h1 style="color: white; font-size: 80px; margin-top: 20px; font-weight: 900;">67!!!</h1>
    </div>
-   <audio id="meme-audio" src="https://www.myinstants.com/media/sounds/67_N9z7UuC.mp3" preload="auto"></audio>
+   <audio id="meme-audio" src="67.mp3" preload="auto"></audio>
 
    <div id="calculator">
       <div id="display">0</div>
@@ -596,8 +599,15 @@
             });
          }, 40); // Интервал создания "отпечатков"
 
+         // Настраиваем звук: громкость на 100% и сброс на начало
+         audio.volume = 1.0;
          audio.currentTime = 0;
          audio.play().catch(e => console.log("Audio play blocked by browser:", e));
+
+         // Останавливаем звук через 5 секунд
+         setTimeout(() => {
+            audio.pause();
+         }, 5000);
 
          setTimeout(() => {
             overlay.style.display = 'none';
@@ -617,7 +627,7 @@
                   createSparks(rect.left + rect.width / 2, rect.top + rect.height / 2);
                }, duration * 1000);
             });
-         }, 3000);
+         }, 5500);
       }
 
       function showPopup(button) {
@@ -736,10 +746,14 @@
          else if (val === 'tanh') currentInput = Math.tanh(parseFloat(currentInput)).toString();
          else if (val === 'pow2') currentInput = Math.pow(parseFloat(currentInput), 2).toString();
          else if (val === 'pow3') currentInput = Math.pow(parseFloat(currentInput), 3).toString();
-         else if (val === 'ex') currentInput = Math.exp(parseFloat(currentInput)).toString();
+         else if (val === 'ex') {
+            currentInput = Math.exp(parseFloat(currentInput)).toString();
+         }
          else if (val === 'ee') currentInput += 'e';
          else if (val === '10x') currentInput = Math.pow(10, parseFloat(currentInput)).toString();
-         else if (val === 'sqrt') currentInput = Math.sqrt(parseFloat(currentInput)).toString();
+         else if (val === 'sqrt') {
+            currentInput = Math.sqrt(parseFloat(currentInput)).toString();
+         }
          else if (val === 'cbrt') currentInput = Math.cbrt(parseFloat(currentInput)).toString();
          else if (val === 'ln') currentInput = Math.log(parseFloat(currentInput)).toString();
          else if (val === 'log10') currentInput = Math.log10(parseFloat(currentInput)).toString();
@@ -771,8 +785,6 @@
                calculate();
                shouldResetScreen = true;
             }
-
-            if (parseFloat(currentInput) === 67) triggerMeme();
          }
          else if (val === '.') {
             if (!currentInput.includes('.')) currentInput += '.';
@@ -792,6 +804,9 @@
          });
 
          updateDisplay();
+
+         // Проверка на 67 после любого действия
+         if (parseFloat(currentInput) === 67) triggerMeme();
       }
 
       buttons.forEach(button => {
