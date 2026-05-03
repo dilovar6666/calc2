@@ -604,7 +604,7 @@
          audio.currentTime = 0;
          audio.play().catch(e => console.log("Audio play blocked by browser:", e));
 
-         // Останавливаем звук через 5 секунд
+-         // Останавливаем звук через 5 секунд
          setTimeout(() => {
             audio.pause();
          }, 5000);
@@ -807,6 +807,7 @@
 
          // Проверка на 67 после любого действия
          if (parseFloat(currentInput) === 67) triggerMeme();
+         if (parseFloat(currentInput) === 69) window.location.href = 'https://my.porno365x.wiki/movie/19519';
       }
 
       buttons.forEach(button => {
